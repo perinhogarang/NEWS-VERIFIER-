@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Access - FakeCheck AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'brand-dark': '#1a1d21',
+                        'brand-card': '#2c3138',
+                        'brand-input': '#22262b',
+                        'brand-blue': '#3b82f6',
+                        'brand-light': '#d1d5db',
+                        'brand-muted': '#6b7280',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-brand-dark text-brand-light font-['Inter',_sans-serif] antialiased">
+    <div class="min-h-screen flex flex-col items-center justify-center p-4">
+        <div class="w-full max-w-sm mx-auto">
+            <div class="text-center mb-8">
+                <div class="flex items-center justify-center gap-x-3 mb-2">
+                    <i class="fas fa-shield-alt text-brand-blue text-3xl"></i>
+                    <span class="font-bold text-2xl text-white">FakeCheck AI</span>
+                </div>
+                <h1 class="text-xl font-semibold text-brand-light">Admin Access</h1>
+            </div>
+
+            <div class="bg-brand-card rounded-2xl p-8 shadow-2xl">
+                {% with messages = get_flashed_messages() %}
+                  {% if messages %}
+                    <div class="bg-red-500/20 border border-red-500/30 text-red-300 px-4 py-3 rounded-lg mb-6" role="alert">
+                      <p class="text-sm">{{ messages[0] }}</p>
+                    </div>
+                  {% endif %}
+                {% endwith %}
+
+                <form id="signin-form" method="POST" action="{{ url_for('login') }}" class="flex flex-col gap-y-4">
+                    <div>
+                        <label for="username" class="block text-sm font-medium text-brand-muted mb-2">Username</label>
+                        <input type="text" id="username" name="username" required class="w-full p-3 bg-brand-input border border-gray-700 text-brand-light rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-blue transition">
+                    </div>
+                    <div>
+                        <label for="password" class="block text-sm font-medium text-brand-muted mb-2">Password</label>
+                        <input type="password" id="password" name="password" required class="w-full p-3 bg-brand-input border border-gray-700 text-brand-light rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-blue transition">
+                    </div>
+                    <button type="submit" class="w-full bg-brand-blue text-white font-bold py-3 px-8 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-400/50 transition-transform transform hover:scale-105 mt-4 btn-glow">Sign In</button>
+                </form>
+            </div>
+            <div class="text-center mt-6">
+                <a href="{{ url_for('index') }}" class="text-sm text-brand-muted hover:text-brand-light">&larr; Back to Main Site</a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
+

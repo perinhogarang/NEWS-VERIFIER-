@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FactCheck AI - Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #1f2937; }
+        ::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #6b7280; }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-200 font-['Inter',_sans-serif]">
+
+    <div class="flex h-screen">
+        <!-- Sidebar -->
+        <aside class="w-20 bg-gray-800 flex flex-col items-center py-6">
+            <div class="text-blue-500 text-2xl mb-12">
+                <i class="fas fa-shield-alt"></i>
+            </div>
+            <nav class="flex flex-col gap-y-8 text-gray-500">
+                <a href="{{ url_for('index') }}" class="hover:text-blue-400" title="Verifier"><i class="fas fa-home text-xl"></i></a>
+                <a href="{{ url_for('dashboard') }}" class="text-blue-400" title="Dashboard"><i class="fas fa-chart-pie text-xl"></i></a>
+                <a href="#" class="hover:text-blue-400" title="History"><i class="fas fa-history text-xl"></i></a>
+                <a href="#" class="hover:text-blue-400" title="Users"><i class="fas fa-users text-xl"></i></a>
+            </nav>
+            <div class="mt-auto">
+                <!-- THE FIX IS ON THE NEXT LINE: href="#" is now href="{{ url_for('logout') }}" -->
+                <a href="{{ url_for('logout') }}" class="text-gray-500 hover:text-red-500" title="Logout"><i class="fas fa-power-off text-xl"></i></a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 p-8 overflow-y-auto">
+            <header class="flex justify-between items-center mb-8">
+                <div class="flex items-center gap-x-4">
+                    <img src="https://i.pravatar.cc/40?u=olivia" alt="User Avatar" class="w-10 h-10 rounded-full">
+                    <div>
+                        <h1 class="text-xl font-bold text-white">Hello Perinho Garang</h1>
+                    </div>
+                </div>
+                <div class="relative">
+                    <input type="text" id="search-bar" placeholder="Search in history..." class="bg-gray-800 border border-gray-700 rounded-lg py-2 px-4 w-64 text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <i class="fas fa-search absolute right-4 top-1/2 -translate-y-1/2 text-gray-500"></i>
+                </div>
+            </header>
+
+            <h2 class="text-3xl font-bold text-white mb-6">Performance Overview</h2>
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                <div id="total-verifications-card" class="bg-gray-800 p-6 rounded-xl border border-gray-700">
+                    <p class="text-sm text-gray-400">Total Verifications</p>
+                    <p id="total-verifications" class="text-4xl font-bold text-white mt-2">0</p>
+                </div>
+                <div id="real-verdicts-card" class="bg-gray-800 p-6 rounded-xl border border-gray-700">
+                    <p class="text-sm text-gray-400">"Real" Verdicts</p>
+                    <p id="real-verdicts" class="text-4xl font-bold text-green-400 mt-2">0</p>
+                </div>
+                <div id="fake-verdicts-card" class="bg-gray-800 p-6 rounded-xl border border-gray-700">
+                    <p class="text-sm text-gray-400">"Fake" Verdicts</p>
+                    <p id="fake-verdicts" class="text-4xl font-bold text-red-400 mt-2">0</p>
+                </div>
+                 <div class="bg-gray-800 p-6 rounded-xl border border-gray-700">
+                    <p class="text-sm text-gray-400">Unverified</p>
+                    <p id="unverified-verdicts" class="text-4xl font-bold text-yellow-400 mt-2">0</p>
+                </div>
+
+                <div class="lg:col-span-4 bg-gray-800 rounded-xl p-6 border border-gray-700 flex flex-col h-[350px]">
+                    <h2 class="text-xl font-bold text-white mb-4 flex-shrink-0">Recent Verifications</h2>
+                    <div class="overflow-y-auto flex-grow">
+                        <table class="w-full text-sm text-left text-gray-400">
+                            <thead class="text-xs text-gray-300 uppercase bg-gray-800 sticky top-0">
+                                <tr>
+                                    <th scope="col" class="px-6 py-3">Query</th>
+                                    <th scope="col" class="px-6 py-3">Verdict</th>
+                                    <th scope="col" class="px-6 py-3">Timestamp (UTC)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="history-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-2 bg-gray-800 rounded-xl p-6 border border-gray-700 flex flex-col min-h-[300px]">
+                    <div class="relative flex-grow">
+                        <canvas id="verdictPieChart"></canvas>
+                    </div>
+                </div>
+                <div class="lg:col-span-2 bg-gray-800 rounded-xl p-6 border border-gray-700 flex flex-col min-h-[300px]">
+                    <div class="relative flex-grow">
+                        <canvas id="fakeSourceBarChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            fetchDashboardData();
+
+            const searchBar = document.getElementById('search-bar');
+            const historyTableBody = document.getElementById('history-table-body');
+
+            searchBar.addEventListener('keyup', (e) => {
+                const searchTerm = e.target.value.toLowerCase();
+                const tableRows = historyTableBody.getElementsByTagName('tr');
+
+                Array.from(tableRows).forEach((row) => {
+                    const queryText = row.getElementsByTagName('td')[0]?.textContent.toLowerCase();
+                    if(queryText && queryText.includes(searchTerm)) {
+                        row.style.display = '';
+                    } else {
+                        row.style.display = 'none';
+                    }
+                });
+            });
+        });
+
+        async function fetchDashboardData() {
+            try {
+                const response = await fetch('/dashboard_data');
+                if (!response.ok) throw new Error('Network response was not ok');
+                const data = await response.json();
+
+                document.getElementById('total-verifications').textContent = data.total_verifications;
+                document.getElementById('real-verdicts').textContent = data.verdict_counts.REAL || 0;
+                document.getElementById('fake-verdicts').textContent = data.verdict_counts.FAKE || 0;
+                document.getElementById('unverified-verdicts').textContent = data.verdict_counts.UNVERIFIED || 0;
+
+                renderVerdictChart(data.verdict_counts);
+                renderFakeSourceChart(data.fake_source_counts);
+                populateHistoryTable(data.recent_history);
+
+            } catch (error) {
+                console.error('Failed to fetch dashboard data:', error);
+            }
+        }
+
+        function renderVerdictChart(verdictData) {
+            const ctx = document.getElementById('verdictPieChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'polarArea',
+                data: {
+                    labels: ['REAL', 'FAKE', 'UNVERIFIED'],
+                    datasets: [{
+                        label: 'Verdict Count',
+                        data: [verdictData.REAL, verdictData.FAKE, verdictData.UNVERIFIED],
+                        backgroundColor: [
+                            'rgba(34, 197, 94, 0.7)',
+                            'rgba(239, 68, 68, 0.7)',
+                            'rgba(234, 179, 8, 0.7)'
+                        ],
+                        borderColor: '#1f2937',
+                        borderWidth: 2,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: { r: { grid: { color: 'rgba(255, 255, 255, 0.1)' }, ticks: { display: false }, pointLabels: { display: false } } },
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: '#d1d5db', padding: 20, font: { size: 14 } } },
+                        title: { display: true, text: 'Verdict Distribution', color: '#e5e7eb', font: { size: 20, weight: 'bold' }, padding: { bottom: 20 } }
+                    }
+                }
+            });
+        }
+
+        function renderFakeSourceChart(sourceData) {
+            const ctx = document.getElementById('fakeSourceBarChart').getContext('2d');
+            const labels = Object.keys(sourceData);
+            const counts = Object.values(sourceData);
+            const gradient = ctx.createLinearGradient(0, 0, 400, 0);
+            gradient.addColorStop(0, 'rgba(239, 68, 68, 0.5)');
+            gradient.addColorStop(1, 'rgba(239, 68, 68, 0.9)');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Count of "FAKE" Verdicts',
+                        data: counts,
+                        backgroundColor: gradient,
+                        borderColor: 'rgba(239, 68, 68, 1)',
+                        borderWidth: 1,
+                        borderRadius: 6,
+                        borderSkipped: false,
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        title: { display: true, text: 'Top Fake News Sources', color: '#e5e7eb', font: { size: 20, weight: 'bold' }, padding: { bottom: 20 } }
+                    },
+                    scales: {
+                        x: { grid: { color: 'rgba(255, 255, 255, 0.1)' }, beginAtZero: true, min: 0.5, ticks: { color: '#9ca3af', stepSize: 2 } },
+                        y: { grid: { display: false }, ticks: { color: '#d1d5db' } }
+                    }
+                }
+            });
+        }
+
+        function populateHistoryTable(historyData) {
+            const tableBody = document.getElementById('history-table-body');
+            tableBody.innerHTML = '';
+            if (historyData.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="3" class="text-center py-4">No verification history yet.</td></tr>`;
+                return;
+            }
+            historyData.forEach(item => {
+                const row = document.createElement('tr');
+                row.className = 'border-b border-gray-700/50 hover:bg-gray-700/40';
+                let verdictColor = {'REAL': 'text-green-400', 'FAKE': 'text-red-400'}[item.verdict] || 'text-yellow-400';
+                row.innerHTML = `
+                    <td class="px-6 py-4 font-medium text-gray-300 truncate" style="max-width: 300px;" title="${item.query}">${item.query}</td>
+                    <td class="px-6 py-4 font-bold ${verdictColor}">${item.verdict}</td>
+                    <td class="px-6 py-4 text-gray-400">${item.timestamp}</td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+    </script>
+</body>
+</html>

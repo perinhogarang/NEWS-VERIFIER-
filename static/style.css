@@ -1,0 +1,15 @@
+/* Using @import for Tailwind is not ideal for production, but fine for this project */
+@import "https://cdn.tailwindcss.com";
+
+body {
+    font-family: 'Inter', sans-serif;
+}
+
+.btn-glow {
+    box-shadow: 0 0 20px rgba(59, 130, 246, 0.4); /* Tailwind's blue-500 */
+}
+
+/* Updated card shadow to be more subtle and modern */
+.card-shadow {
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+}

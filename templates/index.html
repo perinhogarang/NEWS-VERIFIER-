@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FakeCheck AI - Uncover the Truth</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'brand-dark': '#1a1d21',
+                        'brand-card': '#2c3138',
+                        'brand-blue': '#3b82f6',
+                        'brand-light': '#d1d5db',
+                        'brand-muted': '#6b7280',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-brand-dark text-brand-light font-['Inter',_sans-serif] antialiased">
+
+    <div id="toast-container" class="fixed top-5 right-5 z-50 space-y-3 w-80"></div>
+
+    <header class="w-full fixed top-0 left-0 right-0 z-10 bg-brand-dark/80 backdrop-blur-sm border-b border-gray-700/50">
+        <div class="max-w-2xl mx-auto flex justify-between items-center py-4 px-4">
+            <div class="flex items-center gap-x-3">
+                <i class="fas fa-shield-alt text-brand-blue text-2xl"></i>
+                <span class="font-bold text-xl text-white">FakeCheck AI</span>
+            </div>
+            <a href="#" class="text-sm font-medium text-brand-light hover:text-white transition-colors">About Us</a>
+        </div>
+    </header>
+
+    <div class="min-h-screen flex flex-col items-center justify-center p-4 pt-24">
+
+        <main class="w-full max-w-2xl mx-auto text-center">
+
+            <h1 class="text-5xl md:text-6xl font-extrabold text-white leading-tight">Uncover the Truth.</h1>
+            <p class="text-brand-muted mt-4 text-lg">Your intelligent partner in navigating the news landscape.</p>
+
+            <div class="bg-brand-card rounded-2xl p-8 mt-10 text-left shadow-2xl">
+                <form id="verify-form" class="flex flex-col">
+                    <label for="news-input" class="block text-sm font-medium text-brand-light mb-2">Enter news headline or snippet here...</label>
+                    <textarea id="news-input" name="news_text" rows="3" class="w-full p-4 bg-brand-dark border border-gray-700 text-brand-light rounded-lg focus:ring-2 focus:ring-brand-blue focus:border-brand-blue transition duration-150 ease-in-out placeholder-gray-500" placeholder="e.g., Fact-checking climate change claims or verifying election updates"></textarea>
+
+                    <button id="verify-btn" type="submit" class="w-full bg-brand-blue text-white font-bold py-3 px-8 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-400/50 transition-transform transform hover:scale-105 mt-6 btn-glow">
+                        Verify News
+                    </button>
+                    <a href="{{ url_for('dashboard') }}" class="w-full bg-gray-700/50 text-brand-light text-center text-sm font-medium hover:bg-gray-700/80 mt-4 py-3 rounded-lg transition-colors">View Analysis Dashboard &rarr;</a>
+                </form>
+
+                <!-- NEW: Example Prompts Section -->
+                <div id="examples-section" class="text-center mt-6 pt-6 border-t border-gray-700/50">
+                    <p class="text-sm text-brand-muted mb-3">Or try an example:</p>
+                    <div class="flex flex-wrap justify-center gap-2">
+                        <button type="button" class="example-btn bg-brand-dark hover:bg-gray-700 text-xs text-brand-light py-1.5 px-3 rounded-full transition-colors">Tesla rolls out first batch of cars in India</button>
+                        <button type="button" class="example-btn bg-brand-dark hover:bg-gray-700 text-xs text-brand-light py-1.5 px-3 rounded-full transition-colors">Scientists Clone Extinct Tasmanian Tiger</button>
+                        <button type="button" class="example-btn bg-brand-dark hover:bg-gray-700 text-xs text-brand-light py-1.5 px-3 rounded-full transition-colors">Salva Kiir is the President of South Sudan</button>
+                    </div>
+                </div>
+
+            </div>
+
+            <div id="results-section" class="bg-brand-card rounded-2xl p-8 mt-10 text-left shadow-2xl hidden">
+                <h2 class="text-2xl font-bold text-center mb-6 text-white">Verification Result</h2>
+
+                <div id="skeleton-loader" class="hidden animate-pulse">
+                     <div class="h-14 bg-gray-700 rounded-lg w-full mb-6"></div>
+                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                         <div class="h-20 bg-gray-700 rounded-lg"></div>
+                         <div class="h-20 bg-gray-700 rounded-lg"></div>
+                     </div>
+                </div>
+
+                <div id="result-content" class="hidden">
+                    <div id="verdict-card" class="p-6 rounded-lg text-center mb-6">
+                        <p class="text-2xl font-bold text-white"><span id="verdict-icon" class="mr-2"></span><span id="verdict-text"></span></p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="bg-brand-dark p-4 rounded-lg">
+                            <h3 class="font-semibold text-brand-muted mb-2">Similarity Score</h3>
+                            <div class="w-full bg-gray-700 rounded-full h-2.5">
+                                <div id="similarity-bar" class="bg-blue-500 h-2.5 rounded-full" style="width: 0%"></div>
+                            </div>
+                            <p id="similarity-score" class="text-right text-sm font-medium text-gray-400 mt-1">0%</p>
+                        </div>
+                        <div id="fact-check-info" class="bg-brand-dark p-4 rounded-lg">
+                            <h3 id="source-title" class="font-semibold text-brand-muted mb-2">Source</h3>
+                            <p id="fact-check-rating" class="text-sm text-white"></p>
+                            <a id="fact-check-url" href="#" target="_blank" rel="noopener noreferrer" class="text-blue-400 hover:underline text-sm mt-1 block truncate hidden">View Source</a>
+                        </div>
+                    </div>
+                    <div id="related-articles-section" class="mt-6 hidden">
+                        <h3 class="text-lg font-semibold text-white mb-3">Related News Articles</h3>
+                        <ul id="related-articles-list" class="space-y-3"></ul>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+
+        <footer class="w-full max-w-2xl mx-auto text-center py-8 text-brand-muted text-sm">
+            <p>&copy; 2025 Fake News Detector by PERINHO GARANG. All rights reserved.</p>
+            <div class="mt-2">
+                <a href="#" class="hover:text-brand-light">Privacy Policy</a>
+                <span class="mx-2">&middot;</span>
+                <a href="#" class="hover:text-brand-light">Terms of Service</a>
+            </div>
+        </footer>
+
+    </div>
+
+    <script>
+        const verifyForm = document.getElementById('verify-form');
+        const newsInput = document.getElementById('news-input');
+        const resultsSection = document.getElementById('results-section');
+        const skeletonLoader = document.getElementById('skeleton-loader');
+        const resultContent = document.getElementById('result-content');
+        const verdictCard = document.getElementById('verdict-card');
+        const verdictIcon = document.getElementById('verdict-icon');
+        const verdictText = document.getElementById('verdict-text');
+        const similarityBar = document.getElementById('similarity-bar');
+        const similarityScoreText = document.getElementById('similarity-score');
+        const sourceTitle = document.getElementById('source-title');
+        const factCheckRating = document.getElementById('fact-check-rating');
+        const factCheckUrl = document.getElementById('fact-check-url');
+        const relatedArticlesSection = document.getElementById('related-articles-section');
+        const relatedArticlesList = document.getElementById('related-articles-list');
+
+        function showToast(message, type = 'error') {
+            const container = document.getElementById('toast-container');
+
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            toast.innerHTML = `
+                <div class="font-bold">${type.charAt(0).toUpperCase() + type.slice(1)}</div>
+                <p>${message}</p>
+            `;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.add('fade-out');
+                setTimeout(() => { toast.remove(); }, 500);
+            }, 3000);
+        }
+
+        verifyForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (newsInput.value.trim() === "") {
+                showToast("Please enter some news to verify.", "error");
+                return;
+            }
+            resultsSection.classList.remove('hidden');
+            resultContent.classList.add('hidden');
+            skeletonLoader.classList.remove('hidden');
+
+            try {
+                const formData = new FormData(verifyForm);
+                const response = await fetch('/verify', { method: 'POST', body: formData });
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || 'An unknown error occurred.');
+                }
+                const data = await response.json();
+                displayResult(data);
+            } catch (error) {
+                showToast(error.message, "error");
+                resultsSection.classList.add('hidden');
+            } finally {
+                skeletonLoader.classList.add('hidden');
+            }
+        });
+
+        // --- NEW: Event listeners for example buttons ---
+        const exampleBtns = document.querySelectorAll('.example-btn');
+        exampleBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                newsInput.value = btn.textContent;
+                newsInput.focus(); // Focus on the textarea after filling
+            });
+        });
+
+        function displayResult(data) {
+            resultContent.classList.remove('hidden');
+            verdictCard.classList.remove('bg-green-600', 'bg-red-600', 'bg-yellow-500');
+            factCheckUrl.classList.add('hidden');
+            factCheckRating.textContent = '';
+            relatedArticlesList.innerHTML = '';
+            relatedArticlesSection.classList.add('hidden');
+
+            verdictText.textContent = data.verdict;
+            switch(data.verdict.toUpperCase()) {
+                case 'REAL': verdictCard.classList.add('bg-green-600'); verdictIcon.textContent = '✅'; break;
+                case 'FAKE': verdictCard.classList.add('bg-red-600'); verdictIcon.textContent = '❌'; break;
+                case 'UNVERIFIED': verdictCard.classList.add('bg-yellow-500'); verdictIcon.textContent = '⚠️'; break;
+            }
+
+            const similarityPercent = (data.similarity * 100).toFixed(0);
+            similarityBar.style.width = `${similarityPercent}%`;
+            similarityScoreText.textContent = `${similarityPercent}%`;
+
+            sourceTitle.textContent = data.source || 'Source';
+            if (data.rating) factCheckRating.textContent = `Rating: ${data.rating}`;
+            if (data.url) {
+                factCheckUrl.href = data.url;
+                factCheckUrl.classList.remove('hidden');
+            }
+            if (data.related_articles && data.related_articles.length > 0) {
+                relatedArticlesSection.classList.remove('hidden');
+                data.related_articles.forEach(article => {
+                    const listItem = document.createElement('li');
+                    listItem.className = 'bg-brand-dark/50 p-3 rounded-lg flex items-start space-x-3';
+                    listItem.innerHTML = `
+                        <i class="fas fa-newspaper text-gray-400 mt-1"></i>
+                        <div>
+                            <a href="${article.link}" target="_blank" rel="noopener noreferrer" class="text-blue-400 hover:underline font-medium">${article.title}</a>
+                            <p class="text-xs text-gray-500 mt-1">${article.source}</p>
+                        </div>
+                    `;
+                    relatedArticlesList.appendChild(listItem);
+                });
+            }
+        }
+    </script>
+
+</body>
+</html>
